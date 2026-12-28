@@ -1,18 +1,18 @@
 package com.example.uploadingfiles;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.stream.Collectors;
 
 import com.example.uploadingfiles.storage.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.Resource;
+import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.servlet.mvc.method.annotation.MvcUriComponentsBuilder;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
@@ -27,12 +27,7 @@ public class FileUploadController {
 
   @GetMapping("/")
   public String listUploadedFiles(Model model) {
-
-    model.addAttribute("files", storageService.loadAll().map(
-        path -> MvcUriComponentsBuilder.fromMethodName(FileUploadController.class,
-            "serveFile", path.getFileName().toString()).build().toUri().toString())
-        .collect(Collectors.toList()));
-
+    model.addAttribute("files", storageService.listFileInfos(""));
     return "uploadForm";
   }
 
@@ -45,8 +40,14 @@ public class FileUploadController {
     if (file == null)
       return ResponseEntity.notFound().build();
 
-    return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION,
-        "attachment; filename=\"" + file.getFilename() + "\"").body(file);
+    String disposition = ContentDisposition.attachment()
+        .filename(file.getFilename(), StandardCharsets.UTF_8)
+        .build()
+        .toString();
+
+    return ResponseEntity.ok()
+        .header(HttpHeaders.CONTENT_DISPOSITION, disposition)
+        .body(file);
   }
 
   @PostMapping("/")
@@ -69,11 +70,7 @@ public class FileUploadController {
 
   @GetMapping("/select")
   public String selectFile(@RequestParam("filename")String filename,Model model){
-    List<String> names = storageService.select(filename);
-    model.addAttribute("files", names.stream().map(
-                    name -> MvcUriComponentsBuilder.fromMethodName(FileUploadController.class,
-                            "serveFile", name).build().toUri().toString())
-            .collect(Collectors.toList()));
+    model.addAttribute("files", storageService.listFileInfos(filename));
     return "uploadForm";
   }
 

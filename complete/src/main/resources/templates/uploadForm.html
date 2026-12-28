@@ -1,4 +1,8 @@
-<html xmlns:th="https://www.thymeleaf.org">
+<html xmlns:th="https://www.thymeleaf.org" lang="zh-CN">
+<head>
+	<meta charset="UTF-8" />
+	<title>文件管理</title>
+</head>
 <body>
 
 	<h2 id="message" role="status" th:text="${message}" th:hidden="${message == null}"></h2>
@@ -22,12 +26,27 @@
 	</div>
 
 	<div>
-		<ul>
-			<li th:each="file : ${files}">
-				<a th:href="${file}" th:text="${file}"></a>
-				<button type="button" onclick="deleteFile(this)">删除</button>
-			</li>
-		</ul>
+		<table>
+			<thead>
+				<tr>
+					<th>文件名</th>
+					<th>文件大小</th>
+					<th>上传时间</th>
+					<th>操作</th>
+				</tr>
+			</thead>
+			<tbody>
+				<tr th:each="file : ${files}">
+					<td><a th:href="@{/files/{filename}(filename=${file.filename})}" th:text="${file.filename}"></a></td>
+					<td th:text="${file.fileSize}"></td>
+					<td th:text="${file.uploadTime}"></td>
+					<td><button type="button" onclick="deleteFile(this)">删除</button></td>
+				</tr>
+				<tr th:if="${#lists.isEmpty(files)}">
+					<td colspan="4">暂无文件</td>
+				</tr>
+			</tbody>
+		</table>
 	</div>
 
 	<script>
@@ -39,7 +58,8 @@
 		}
 
 		function deleteFile(button) {
-			const link = button.closest('li').querySelector('a');
+			const row = button.closest('tr');
+			const link = row.querySelector('a');
 			const filename = decodeURIComponent(new URL(link.href).pathname.split('/').pop());
 			if (!confirm('确定删除“' + filename + '”吗？')) return;
 
@@ -61,7 +81,7 @@
 					// 其他页面可能已删除该文件，先确认旧链接是否仍然有效。
 					const check = await fetch(downloadLink.href, { method: 'HEAD', cache: 'no-store' });
 					if (check.status === 404) {
-						button.closest('li').remove();
+						downloadLink.closest('tr').remove();
 						message.textContent = '文件不存在或已被删除';
 					} else {
 						message.textContent = '删除失败，请刷新后重试。';

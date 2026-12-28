@@ -4,6 +4,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.MalformedURLException;
 import java.nio.file.*;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -19,6 +21,11 @@ import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class FileSystemStorageService implements StorageService {
+
+  private static final DateTimeFormatter UPLOAD_TIME_FORMATTER =
+      DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+  private static final String[] SIZE_UNITS = {"B", "KB", "MB", "GB", "TB", "PB", "EB"};
 
   private final Path rootLocation;
 
@@ -168,6 +175,20 @@ public class FileSystemStorageService implements StorageService {
   }
 
   @Override
+  public List<FileInfo> listFileInfos(String keyword) {
+    List<FileInfo> fileInfos = new ArrayList<>();
+    List<String> names = select(keyword);
+    for (String name : names) {
+      Path path = load(name);
+      if (!Files.isRegularFile(path)) {
+        continue;
+      }
+      fileInfos.add(getFileInfo(path));
+    }
+    return fileInfos;
+  }
+
+  @Override
   public void init() {
     try {
       Files.createDirectories(rootLocation);
@@ -175,5 +196,40 @@ public class FileSystemStorageService implements StorageService {
     catch (IOException e) {
       throw new StorageException("Could not initialize storage", e);
     }
+  }
+
+  private FileInfo getFileInfo(Path path) {
+    try {
+      long size = Files.size(path);
+      String uploadTime = Files.getLastModifiedTime(path).toInstant()
+          .atZone(ZoneId.systemDefault())
+          .format(UPLOAD_TIME_FORMATTER);
+      return new FileInfo(path.getFileName().toString(), formatSize(size), uploadTime);
+    } catch (IOException e) {
+      throw new StorageException("Failed to read file information: " + path.getFileName(), e);
+    }
+  }
+
+  static String formatSize(long size) {
+    if (size < 1024) {
+      return size + " B";
+    }
+
+    double value = size;
+    int index = 0;
+
+    while (value >= 1024 && index < SIZE_UNITS.length - 1) {
+      value /= 1024;
+      index++;
+    }
+
+    String formatted = String.format(Locale.ROOT, "%.2f", value);
+    // 四舍五入后达到 1024 时继续进位，避免显示“1024.00 KB”。
+    if (index < SIZE_UNITS.length - 1 && Double.parseDouble(formatted) >= 1024) {
+      value /= 1024;
+      index++;
+      formatted = String.format(Locale.ROOT, "%.2f", value);
+    }
+    return formatted + " " + SIZE_UNITS[index];
   }
 }

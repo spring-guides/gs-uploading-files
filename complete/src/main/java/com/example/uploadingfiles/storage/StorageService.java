@@ -24,4 +24,6 @@ public interface StorageService {
   void delete(String filename);
 
   List<String> select(String filename);
+
+  List<FileInfo> listFileInfos(String keyword);
 }
