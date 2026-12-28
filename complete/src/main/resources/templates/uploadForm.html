@@ -6,11 +6,11 @@
 <body>
 
 	<h2 id="message" role="status" th:text="${message}" th:hidden="${message == null}"></h2>
-
+	<p th:each="failure : ${failures}" th:text="${failure}"></p>
 	<div>
 		<form method="POST" enctype="multipart/form-data" action="/" onsubmit="uploadFile(event)">
 			<table>
-				<tr><td>File to upload:</td><td><input type="file" name="file" /></td></tr>
+				<tr><td>File to upload:</td><td><input type="file" name="file" multiple /></td></tr>
 				<tr><td></td><td><input type="submit" value="Upload" /></td></tr>
 			</table>
 		</form>

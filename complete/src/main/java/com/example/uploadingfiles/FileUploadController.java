@@ -1,6 +1,8 @@
 package com.example.uploadingfiles;
 
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.List;
 
 import com.example.uploadingfiles.storage.*;
@@ -51,13 +53,25 @@ public class FileUploadController {
   }
 
   @PostMapping("/")
-  public String handleFileUpload(@RequestParam("file") MultipartFile file,
+  public String handleFileUpload(@RequestParam("file") List<MultipartFile> files,
       RedirectAttributes redirectAttributes) {
-
-    storageService.store(file);
+    int i=0;
+    int a=0;
+    List<String> list=new ArrayList<>();
+    for (MultipartFile file : files) {
+        try {
+          storageService.store(file);
+          i++;
+        } catch (StorageFileAlreadyExistsException
+                 | StorageFileProhibitUploadException
+                 | StorageException e) {
+          a++;
+          list.add(file.getOriginalFilename()+e.getMessage());
+        }
+    }
     redirectAttributes.addFlashAttribute("message",
-        "You successfully uploaded " + file.getOriginalFilename() + "!");
-
+        "You successfully uploaded " + i + "file And Failed" + a + "file");
+    redirectAttributes.addFlashAttribute("failures", list);
     return "redirect:/";
   }
 
