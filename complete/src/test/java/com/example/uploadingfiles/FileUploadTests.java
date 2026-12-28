@@ -1,9 +1,7 @@
 package com.example.uploadingfiles;
 
-import java.nio.file.Paths;
-import java.util.stream.Stream;
+import java.util.List;
 
-import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.example.uploadingfiles.storage.StorageFileNotFoundException;
 import com.example.uploadingfiles.storage.StorageService;
+import com.example.uploadingfiles.storage.FileInfo;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -36,13 +35,24 @@ public class FileUploadTests {
 
   @Test
   public void shouldListAllFiles() throws Exception {
-    given(this.storageService.loadAll())
-        .willReturn(Stream.of(Paths.get("first.txt"), Paths.get("second.txt")));
+    List<FileInfo> files = List.of(
+        new FileInfo("first.txt", "1.00 KB", "2026-12-28 13:00:01"),
+        new FileInfo("second.txt", "2.50 MB", "2026-12-28 13:00:02"));
+    given(this.storageService.listFileInfos("")).willReturn(files);
 
     this.mvc.perform(get("/")).andExpect(status().isOk())
-        .andExpect(model().attribute("files",
-            Matchers.contains("http://localhost/files/first.txt",
-                "http://localhost/files/second.txt")));
+        .andExpect(model().attribute("files", files));
+  }
+
+  @Test
+  public void shouldSearchFilesWithKeyword() throws Exception {
+    List<FileInfo> files = List.of(
+        new FileInfo("report.pdf", "12.00 KB", "2026-12-28 13:00:03"));
+    given(this.storageService.listFileInfos("report")).willReturn(files);
+
+    this.mvc.perform(get("/select").param("filename", "report"))
+        .andExpect(status().isOk())
+        .andExpect(model().attribute("files", files));
   }
 
   @Test

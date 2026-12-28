@@ -1,6 +1,7 @@
 package com.example.uploadingfiles;
 
 import java.net.http.HttpClient;
+import java.nio.charset.StandardCharsets;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
@@ -68,7 +69,8 @@ public class FileUploadIntegrationTests {
     given(this.storageService.loadAsResource("testupload.txt")).willReturn(resource);
 
     this.client.get().uri("/files/{filename}", "testupload.txt").exchangeSuccessfully()
-        .expectHeader().contentDisposition(ContentDisposition.attachment().filename("testupload.txt").build())
+        .expectHeader().contentDisposition(ContentDisposition.attachment()
+            .filename("testupload.txt", StandardCharsets.UTF_8).build())
         .expectBody(String.class)
         .isEqualTo("Spring Framework");
   }
